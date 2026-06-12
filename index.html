@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinanceOS — ניהול פיננסי</title>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #161a23;
+      --bg-elevated: #1d2330;
+      --bg-panel: #232b3a;
+      --bg-panel-soft: #293244;
+      --bg-input: #202837;
+      --border: #344055;
+      --border-strong: #43506a;
+      --text: #eef3ff;
+      --text-soft: #c2ccdf;
+      --text-muted: #8f9bb1;
+      --accent: #6aa7ff;
+      --accent-strong: #8b7cff;
+      --success: #42c790;
+      --danger: #ff7b88;
+      --warning: #f1c75b;
+      --shadow: 0 22px 54px rgba(7, 12, 20, 0.35);
+    }
+    body {
+      background:
+        radial-gradient(circle at top right, rgba(106, 167, 255, 0.16), transparent 28%),
+        radial-gradient(circle at top left, rgba(139, 124, 255, 0.12), transparent 24%),
+        linear-gradient(180deg, #18202c 0%, #141923 100%);
+      color: var(--text);
+      font-family: 'Assistant', 'Heebo', sans-serif;
+    }
+    input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+    input[type=date]::-webkit-calendar-picker-indicator { filter: invert(0.78); opacity: .72; }
+    input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; width: 100%; }
+    input[type=range]::-webkit-slider-runnable-track { height: 6px; background: rgba(255,255,255,.08); border-radius: 99px; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: currentColor; margin-top: -5px; cursor: pointer; box-shadow: 0 0 0 4px rgba(18, 24, 34, 0.95); }
+    select option { background: var(--bg-elevated); color: var(--text); }
+    ::selection { background: rgba(106, 167, 255, 0.25); }
+    ::-webkit-scrollbar { width: 7px; background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 99px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useMemo, useEffect, useCallback } = React;
+
+// ─── Icon Components (inline SVG, no external dependency) ────────────────────
+const iconStyle = (color, size) => ({ width: size, height: size, display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 });
+const TrendingUp = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/><polyline points="16,7 22,7 22,13"/></svg>;
+const TrendingDown = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22,17 13.5,8.5 8.5,13.5 2,7"/><polyline points="16,17 22,17 22,11"/></svg>;
+const PiggyBank = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 5c-1.5 0-2.8.4-3.9 1.1A10 10 0 0 0 2 15a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2 1 1 0 0 1 1-1h6a1 1 0 0 1 1 1 2 2 0 0 0 2 2h1a2 2 0 0 0 2-2 10 10 0 0 0-2-6"/><path d="M12 9v4"/><path d="M16 11h2"/></svg>;
+const Wallet = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>;
+const UtensilsCrossed = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/></svg>;
+const Car = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 17H5a2 2 0 0 1-2-2V9l2-4h14l2 4v6a2 2 0 0 1-2 2Z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>;
+const ShoppingCart = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>;
+const Clapperboard = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4a2 2 0 0 1 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>;
+const Zap = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
+const Home = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+const ShoppingBag = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>;
+const Plus = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
+const X = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+const CreditCard = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>;
+const Smartphone = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>;
+const Bitcoin = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11.767 19.089c4.924.868 6.14-6.025 1.216-6.894m-1.216 6.894L5.86 18.047m5.908 1.042-.347 1.97m1.563-8.864c4.924.869 6.14-6.025 1.215-6.893m-1.215 6.893-3.94-.694m5.155-6.2L8.29 4.26m5.908 1.042.348-1.97M7.48 20.364l3.126-17.727"/></svg>;
+const BarChart3 = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>;
+const Calendar = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>;
+const LayoutGrid = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>;
+const ArrowUpRight = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>;
+const ArrowDownRight = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="7" y1="7" x2="17" y2="17"/><polyline points="17 7 17 17 7 17"/></svg>;
+const Trash2 = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>;
+const DollarSign = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>;
+const Sparkles = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>;
+const Check = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>;
+const Settings = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>;
+const LogOut = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>;
+const LineChart = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>;
+const Umbrella = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 12a11.05 11.05 0 0 0-22 0zm-5 7a3 3 0 0 1-6 0v-7"/></svg>;
+const Star = ({size=16,color="currentColor"}) => <svg style={iconStyle(color,size)} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
+
+// ─── Storage ──────────────────────────────────────────────────────────────────
+const PROFILE_KEY = "financeOS_profile_v2";
+const TX_KEY      = "financeOS_tx_v2";
+async function persist(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch {} }
+async function hydrate(key)       { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch { return null; } }
+async function erase(key)         { try { localStorage.removeItem(key); } catch {} }
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+const CATEGORY_DEFS = [
+  { id: "rent",          label: "שכירות / משכנתא",  icon: Home,            color: "#ec4899", defaultPct: 35 },
+  { id: "groceries",     label: "מכולת",             icon: ShoppingCart,    color: "#22c55e", defaultPct: 12 },
+  { id: "dining",        label: "אוכל בחוץ",         icon: UtensilsCrossed, color: "#f97316", defaultPct: 8  },
+  { id: "fuel",          label: "דלק / תחבורה",      icon: Car,             color: "#3b82f6", defaultPct: 6  },
+  { id: "utilities",     label: "חשמל / מים",         icon: Zap,             color: "#eab308", defaultPct: 4  },
+  { id: "entertainment", label: "בידור",              icon: Clapperboard,    color: "#a855f7", defaultPct: 4  },
+  { id: "shopping",      label: "קניות",              icon: ShoppingBag,     color: "#06b6d4", defaultPct: 6  },
+];
+
+// Income allocation "buckets" — the big-picture split before drilling into categories
+const ALLOC_DEFS = [
+  { id: "living",    label: "מחייה",        sublabel: "שכירות, אוכל, חשמל...", color: "#f97316", icon: Home,         defaultPct: 60 },
+  { id: "savings",   label: "חיסכון",       sublabel: "פיקדון, קופת גמל...",   color: "#22c55e", icon: PiggyBank,    defaultPct: 15 },
+  { id: "invest",    label: "השקעות",        sublabel: "מניות, נדלן, קריפטו...", color: "#6366f1", icon: LineChart,    defaultPct: 10 },
+  { id: "emergency", label: "קרן חירום",    sublabel: "3–6 חודשי הוצאות...",   color: "#eab308", icon: Umbrella,     defaultPct: 5  },
+  { id: "wants",     label: "רצונות / כיף", sublabel: "בידור, נסיעות, קניות...", color: "#a855f7", icon: Star,        defaultPct: 10 },
+];
+
+const PAY_METHODS = [
+  { id: "apple_pay",   label: "Apple Pay",   icon: Smartphone },
+  { id: "bit",         label: "ביט",          icon: Bitcoin    },
+  { id: "credit_card", label: "כרטיס אשראי", icon: CreditCard },
+  { id: "cash",        label: "מזומן",         icon: Wallet     },
+];
+
+const THIS_MONTH = new Date().toISOString().slice(0, 7);
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const fmt     = n => `₪${Math.abs(n).toLocaleString("he-IL")}`;
+const clamp   = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function barColor(p) { return p < 50 ? "#22c55e" : p < 80 ? "#eab308" : "#ef4444"; }
+function budgetPct(spent, budget) { return Math.min(100, budget ? Math.round((spent / budget) * 100) : 0); }
+const DEFAULT_ALLOCATIONS = Object.fromEntries(ALLOC_DEFS.map(d => [d.id, d.defaultPct]));
+const DEFAULT_BUDGETS = Object.fromEntries(CATEGORY_DEFS.map(c => [c.id, 0]));
+const BUCKET_CATEGORY_MAP = {
+  living: ["rent", "groceries", "fuel", "utilities"],
+  wants: ["dining", "entertainment", "shopping"],
+};
+function buildBudgetSuggestion(income, allocations) {
+  const livingAmt = (Number(income) || 0) * ((allocations?.living || DEFAULT_ALLOCATIONS.living) / 100);
+  return Object.fromEntries(
+    CATEGORY_DEFS.map(c => [c.id, Math.max(0, Math.round(livingAmt * c.defaultPct / 75))])
+  );
+}
+function normalizeProfile(profile) {
+  if (!profile) return null;
+  const income = Number(profile.income) || 0;
+  const allocations = Object.fromEntries(
+    ALLOC_DEFS.map(def => [def.id, clamp(Math.round(Number(profile.allocations?.[def.id] ?? def.defaultPct) || 0), 0, 100)])
+  );
+  const suggestedBudgets = buildBudgetSuggestion(income, allocations);
+  const budgets = Object.fromEntries(
+    CATEGORY_DEFS.map(cat => [cat.id, Math.max(0, Math.round(Number(profile.budgets?.[cat.id] ?? suggestedBudgets[cat.id] ?? 0) || 0))])
+  );
+  return {
+    ...profile,
+    name: profile.name || "חבר",
+    income,
+    allocations,
+    budgets,
+    savingsPct: (allocations.savings || 0) + (allocations.invest || 0),
+  };
+}
+function greet(name) {
+  const h = new Date().getHours();
+  return h < 12 ? `בוקר טוב, ${name} ☀️` : h < 17 ? `צהריים טובים, ${name} 👋` : `ערב טוב, ${name} 🌙`;
+}
+
+// ─── Slider ───────────────────────────────────────────────────────────────────
+function Slider({ value, onChange, color, min = 0, max = 100 }) {
+  return (
+    <div style={{ position: "relative", height: 28, display: "flex", alignItems: "center" }}>
+      <input
+        type="range" min={min} max={max} value={value}
+        onChange={e => onChange(Number(e.target.value))}
+        style={{ width: "100%", accentColor: color, cursor: "pointer", height: 4 }}
+      />
+    </div>
+  );
+}
+
+// ─── Allocation step (big-picture income split) ───────────────────────────────
+function AllocationStep({ income, allocations, onChange }) {
+  const total = Object.values(allocations).reduce((s, v) => s + v, 0);
+  const leftover = 100 - total;
+
+  const setAlloc = (id, raw) => {
+    const val = clamp(Math.round(raw), 0, 100);
+    const others = ALLOC_DEFS.filter(d => d.id !== id);
+    const sumOthers = others.reduce((s, d) => s + (allocations[d.id] || 0), 0);
+    if (val + sumOthers > 100) {
+      // shrink last other that has room
+      const overflow = val + sumOthers - 100;
+      const updated = { ...allocations, [id]: val };
+      let remaining = overflow;
+      for (let i = others.length - 1; i >= 0 && remaining > 0; i--) {
+        const key = others[i].id;
+        const cut = Math.min(updated[key], remaining);
+        updated[key] = updated[key] - cut;
+        remaining -= cut;
+      }
+      onChange(updated);
+    } else {
+      onChange({ ...allocations, [id]: val });
+    }
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div>
+        <div style={{ fontSize: 20, fontWeight: 800, color: "#f0f0f0", marginBottom: 4 }}>
+          איך תחלק את המשכורת? 🎯
+        </div>
+        <div style={{ color: "#555", fontSize: 12, lineHeight: 1.6 }}>
+          גרור את הסליידרים כדי להגדיר את ההתפלגות האידיאלית שלך. הכוונה היא ל-<strong style={{color:"#888"}}>תכנון</strong> — לא בהכרח המציאות.
+        </div>
+      </div>
+
+      {/* Donut-like bar */}
+      <div style={{ display: "flex", borderRadius: 99, overflow: "hidden", height: 10, gap: 1 }}>
+        {ALLOC_DEFS.map(d => (
+          <div key={d.id} style={{
+            width: `${allocations[d.id] || 0}%`, height: "100%",
+            background: d.color, transition: "width .25s ease",
+            minWidth: (allocations[d.id] || 0) > 0 ? 2 : 0,
+          }} />
+        ))}
+        {leftover > 0 && <div style={{ flex: 1, height: "100%", background: "#2a2a2a" }} />}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
+        {ALLOC_DEFS.map(d => {
+          const Icon = d.icon;
+          const pctVal = allocations[d.id] || 0;
+          const shekelVal = Math.round(income * pctVal / 100);
+          return (
+            <div key={d.id} style={{ background: "#1a1a1a", border: "1px solid #222", borderRadius: 12, padding: "12px 14px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 8 }}>
+                <div style={{ background: d.color + "18", borderRadius: 8, padding: 6, flexShrink: 0 }}>
+                  <Icon size={14} color={d.color} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                    <span style={{ color: "#d0d0d0", fontSize: 13, fontWeight: 600 }}>{d.label}</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ fontFamily: "'Courier New',monospace", color: "#555", fontSize: 11 }}>{fmt(shekelVal)}</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+                        <button onClick={() => setAlloc(d.id, pctVal - 1)} style={{
+                          background: "#222", border: "none", borderRadius: 4, color: "#666",
+                          width: 20, height: 20, cursor: "pointer", fontSize: 13, lineHeight: 1,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                        }}>−</button>
+                        <span style={{
+                          fontFamily: "'Courier New',monospace", fontSize: 13, fontWeight: 700,
+                          color: d.color, minWidth: 32, textAlign: "center",
+                        }}>{pctVal}%</span>
+                        <button onClick={() => setAlloc(d.id, pctVal + 1)} style={{
+                          background: "#222", border: "none", borderRadius: 4, color: "#666",
+                          width: 20, height: 20, cursor: "pointer", fontSize: 13, lineHeight: 1,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                        }}>+</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ color: "#383838", fontSize: 10, marginTop: 1 }}>{d.sublabel}</div>
+                </div>
+              </div>
+              <Slider value={pctVal} onChange={v => setAlloc(d.id, v)} color={d.color} />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Status */}
+      <div style={{
+        background: Math.abs(leftover) <= 1 ? "#162216" : leftover < 0 ? "#221616" : "#1a1a1a",
+        border: `1px solid ${Math.abs(leftover) <= 1 ? "#1e3a1e" : leftover < 0 ? "#3a1e1e" : "#252525"}`,
+        borderRadius: 10, padding: "10px 14px", fontSize: 12,
+        color: Math.abs(leftover) <= 1 ? "#22c55e" : leftover < 0 ? "#ef4444" : "#888",
+        display: "flex", justifyContent: "space-between", alignItems: "center",
+      }}>
+        <span>{Math.abs(leftover) <= 1 ? "✓ ההתפלגות מאוזנת בדיוק!" : leftover > 0 ? `${leftover}% לא מוקצים עדיין` : `⚠️ חריגה של ${Math.abs(leftover)}%`}</span>
+        <span style={{ fontFamily: "'Courier New',monospace", fontWeight: 700 }}>{total}% / 100%</span>
+      </div>
+    </div>
+  );
+}
+
+// ─── Onboarding ───────────────────────────────────────────────────────────────
+function Onboarding({ onDone }) {
+  const [step, setStep] = useState(0); // 0=name 1=income 2=allocation 3=budgets 4=done
+  const [name, setName] = useState("");
+  const [income, setIncome] = useState("");
+
+  const [allocations, setAllocations] = useState(
+    Object.fromEntries(ALLOC_DEFS.map(d => [d.id, d.defaultPct]))
+  );
+
+  const incomeNum = parseFloat(income) || 0;
+
+  const [budgets, setBudgets] = useState(
+    Object.fromEntries(CATEGORY_DEFS.map(c => [c.id, ""]))
+  );
+
+  // Auto-derive budget suggestions from "living" allocation
+  useEffect(() => {
+    if (!incomeNum) return;
+    const next = buildBudgetSuggestion(incomeNum, allocations);
+    setBudgets(Object.fromEntries(CATEGORY_DEFS.map(c => [c.id, String(next[c.id] || 0)])));
+  }, [income, allocations.living]);
+
+  const totalBudgeted = Object.values(budgets).reduce((s, v) => s + (parseFloat(v) || 0), 0);
+  const livingBudget  = Math.round(incomeNum * (allocations.living || 60) / 100);
+  const budgetDiff    = livingBudget - totalBudgeted;
+
+  const savingsPct = (allocations.savings || 0) + (allocations.invest || 0);
+
+  const STEPS = ["שם", "הכנסה", "התפלגות", "תקציב"];
+  const canNext = [name.trim().length >= 2, incomeNum >= 100, true, true][step];
+
+  const finish = () => {
+    onDone(normalizeProfile({
+      name: name.trim(),
+      income: incomeNum,
+      savingsPct,
+      allocations,
+      budgets: Object.fromEntries(CATEGORY_DEFS.map(c => [c.id, parseFloat(budgets[c.id]) || 0])),
+    }));
+  };
+
+  const inp = {
+    background: "var(--bg-input)", border: "1px solid var(--border)", borderRadius: 12,
+    color: "var(--text)", padding: "12px 14px", fontSize: 15, width: "100%",
+    outline: "none", fontFamily: "inherit", boxSizing: "border-box", transition: "border-color .2s, box-shadow .2s",
+  };
+
+  return (
+    <div dir="rtl" style={{
+      minHeight: "100vh", background: "transparent",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontFamily: "'Assistant','Heebo',sans-serif", padding: 16,
+    }}>
+      <div style={{ width: "100%", maxWidth: 500 }}>
+        {/* Logo */}
+        <div style={{ textAlign: "center", marginBottom: 24 }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 9, background: "linear-gradient(135deg,var(--accent),var(--accent-strong))", borderRadius: 16, padding: "11px 19px", boxShadow: "0 16px 32px rgba(73, 120, 255, 0.22)" }}>
+            <Wallet size={19} color="#fff" />
+            <span style={{ color: "#fff", fontWeight: 800, fontSize: 17 }}>FinanceOS</span>
+          </div>
+        </div>
+
+        {/* Progress */}
+        <div style={{ display: "flex", gap: 5, marginBottom: 22, justifyContent: "center", alignItems: "center" }}>
+          {STEPS.map((s, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 5 }}>
+              <div style={{
+                display: "flex", alignItems: "center", gap: 5,
+                background: i < step ? "#22c55e18" : i === step ? "#3b82f618" : "transparent",
+                border: `1.5px solid ${i < step ? "#22c55e" : i === step ? "#3b82f6" : "#252525"}`,
+                borderRadius: 99, padding: i === step ? "3px 10px 3px 6px" : "3px 7px",
+                transition: "all .3s",
+              }}>
+                <div style={{
+                  width: 18, height: 18, borderRadius: "50%",
+                  background: i < step ? "#22c55e" : i === step ? "#3b82f6" : "#1a1a1a",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 9, color: "#fff", fontWeight: 700, flexShrink: 0,
+                }}>
+                  {i < step ? <Check size={10} /> : i + 1}
+                </div>
+                {i === step && <span style={{ color: "#3b82f6", fontSize: 11, fontWeight: 700 }}>{s}</span>}
+              </div>
+              {i < STEPS.length - 1 && <div style={{ width: 16, height: 1.5, background: i < step ? "#22c55e40" : "#1e1e1e", borderRadius: 99 }} />}
+            </div>
+          ))}
+        </div>
+
+        {/* Card */}
+        <div style={{ background: "rgba(29, 35, 48, 0.92)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 24, padding: "28px 24px", boxShadow: "var(--shadow)", backdropFilter: "blur(14px)" }}>
+
+          {/* Step 0 — Name */}
+          {step === 0 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: "#f0f0f0", marginBottom: 8 }}>שלום! 👋</div>
+                <div style={{ color: "#555", fontSize: 14, lineHeight: 1.7 }}>
+                  בוא נבנה יחד את הדשבורד הפיננסי האישי שלך.<br />
+                  <span style={{ color: "#333" }}>ייקח פחות מ-2 דקות.</span>
+                </div>
+              </div>
+              <div>
+                <label style={{ color: "#555", fontSize: 11, display: "block", marginBottom: 7 }}>מה שמך?</label>
+                <input style={inp} placeholder="לדוגמה: יוני" value={name} onChange={e => setName(e.target.value)}
+                  autoFocus onFocus={e => e.target.style.borderColor="#3b82f6"} onBlur={e => e.target.style.borderColor="#2a2a2a"} />
+              </div>
+            </div>
+          )}
+
+          {/* Step 1 — Income */}
+          {step === 1 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div>
+                <div style={{ fontSize: 21, fontWeight: 800, color: "#f0f0f0", marginBottom: 6 }}>
+                  מה ההכנסה שלך, {name}? 💰
+                </div>
+                <div style={{ color: "#555", fontSize: 13, lineHeight: 1.6 }}>
+                  ההכנסה נטו (לאחר ניכוי מס) שנכנסת לחשבון מדי חודש.
+                </div>
+              </div>
+              <div>
+                <label style={{ color: "#555", fontSize: 11, display: "block", marginBottom: 7 }}>הכנסה חודשית (₪)</label>
+                <input
+                  style={{ ...inp, fontSize: 26, fontFamily: "'Courier New',monospace", fontWeight: 700, letterSpacing: "-.5px" }}
+                  type="number" placeholder="10,000" value={income} onChange={e => setIncome(e.target.value)}
+                  autoFocus onFocus={e => e.target.style.borderColor="#3b82f6"} onBlur={e => e.target.style.borderColor="#2a2a2a"}
+                />
+              </div>
+              {incomeNum >= 100 && (
+                <div style={{ background: "#0e1e0e", border: "1px solid #1a3a1a", borderRadius: 10, padding: "11px 14px", display: "flex", alignItems: "center", gap: 8 }}>
+                  <Check size={13} color="#22c55e" />
+                  <span style={{ color: "#22c55e", fontSize: 12, fontWeight: 600 }}>{fmt(incomeNum)} לחודש = {fmt(incomeNum * 12)} בשנה</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Step 2 — Allocation */}
+          {step === 2 && (
+            <AllocationStep income={incomeNum} allocations={allocations} onChange={setAllocations} />
+          )}
+
+          {/* Step 3 — Category budgets */}
+          {step === 3 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: "#f0f0f0", marginBottom: 4 }}>
+                  פירוט הוצאות מחייה 🛒
+                </div>
+                <div style={{ color: "#555", fontSize: 12, lineHeight: 1.6 }}>
+                  יעד <strong style={{ color: "#f97316" }}>מחייה</strong> שלך: <span style={{ fontFamily:"'Courier New',monospace", color:"#f97316" }}>{fmt(livingBudget)}</span> לחודש. איך לפרק אותו?
+                </div>
+              </div>
+              <div style={{ maxHeight: 310, overflowY: "auto", display: "flex", flexDirection: "column", gap: 7, paddingLeft: 2 }}>
+                {CATEGORY_DEFS.map(cat => {
+                  const Icon = cat.icon;
+                  const val = parseFloat(budgets[cat.id]) || 0;
+                  const pctOfLiving = livingBudget ? Math.round(val / livingBudget * 100) : 0;
+                  return (
+                    <div key={cat.id} style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                      <div style={{ background: cat.color + "18", borderRadius: 8, padding: 6, flexShrink: 0 }}>
+                        <Icon size={13} color={cat.color} />
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ color: "#b0b0b0", fontSize: 13 }}>{cat.label}</span>
+                        <span style={{ color: "#333", fontSize: 10, marginRight: 6 }}>({pctOfLiving}%)</span>
+                      </div>
+                      <div style={{ position: "relative", flexShrink: 0 }}>
+                        <span style={{ position: "absolute", right: 9, top: "50%", transform: "translateY(-50%)", color: "#444", fontSize: 11, pointerEvents: "none" }}>₪</span>
+                        <input type="number" value={budgets[cat.id]}
+                          onChange={e => setBudgets(b => ({ ...b, [cat.id]: e.target.value }))}
+                          style={{ ...inp, width: 110, paddingRight: 26, fontSize: 13 }}
+                          onFocus={e => e.target.style.borderColor=cat.color}
+                          onBlur={e => e.target.style.borderColor="#2a2a2a"}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{
+                background: Math.abs(budgetDiff) < 50 ? "#0e1e0e" : budgetDiff < 0 ? "#1e0e0e" : "#141414",
+                border: `1px solid ${Math.abs(budgetDiff) < 50 ? "#1a3a1a" : budgetDiff < 0 ? "#3a1a1a" : "#222"}`,
+                borderRadius: 9, padding: "9px 13px", fontSize: 12,
+                color: Math.abs(budgetDiff) < 50 ? "#22c55e" : budgetDiff < 0 ? "#ef4444" : "#888",
+                display: "flex", justifyContent: "space-between",
+              }}>
+                <span>
+                  {Math.abs(budgetDiff) < 50
+                    ? "✓ מאוזן מצוין!"
+                    : budgetDiff > 0
+                    ? `נותרים ${fmt(budgetDiff)} לא מוקצים`
+                    : `⚠️ חריגה של ${fmt(Math.abs(budgetDiff))} מתקציב המחייה`}
+                </span>
+                <span style={{ fontFamily: "'Courier New',monospace" }}>
+                  {fmt(totalBudgeted)} / {fmt(livingBudget)}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Navigation */}
+          <div style={{ display: "flex", gap: 9, marginTop: 24 }}>
+            {step > 0 && (
+              <button onClick={() => setStep(s => s - 1)} style={{
+                flex: 1, padding: "11px 0", borderRadius: 10, cursor: "pointer",
+                background: "#1a1a1a", border: "1px solid #252525", color: "#555",
+                fontSize: 13, fontFamily: "inherit",
+              }}>← חזור</button>
+            )}
+            <button onClick={() => step < STEPS.length - 1 ? setStep(s => s + 1) : finish()}
+              disabled={!canNext} style={{
+                flex: 2, padding: "12px 0", borderRadius: 10,
+                cursor: canNext ? "pointer" : "not-allowed",
+                background: canNext ? "linear-gradient(135deg,#3b82f6,#6366f1)" : "#161616",
+                border: "none", color: canNext ? "#fff" : "#2a2a2a",
+                fontSize: 14, fontWeight: 700, fontFamily: "inherit",
+                transition: "all .2s", display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
+              }}>
+              {step === STEPS.length - 1 ? <><Sparkles size={15} />בואו נתחיל!</> : <>המשך →</>}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap');
+        * { box-sizing: border-box; }
+        input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+        input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-runnable-track { height: 4px; background: #2a2a2a; border-radius: 99px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: currentColor; margin-top: -6px; cursor: pointer; box-shadow: 0 0 0 3px #0f0f0f; }
+        ::-webkit-scrollbar { width: 3px; background: #0f0f0f; }
+        ::-webkit-scrollbar-thumb { background: #1e1e1e; border-radius: 99px; }
+      `}</style>
+    </div>
+  );
+}
+
+// ─── Allocation Summary Widget (on dashboard) ─────────────────────────────────
+function AllocationWidget({ allocations, income }) {
+  return (
+    <div style={{ background: "rgba(35, 43, 58, 0.84)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 18, padding: "18px", marginBottom: 20, boxShadow: "var(--shadow)" }}>
+      <div style={{ color: "var(--text-muted)", fontSize: 10, letterSpacing: ".12em", textTransform: "uppercase", marginBottom: 12 }}>
+        התפלגות הכנסה חודשית
+      </div>
+      {/* Rainbow bar */}
+      <div style={{ display: "flex", borderRadius: 99, overflow: "hidden", height: 10, gap: 2, marginBottom: 14, background: "rgba(255,255,255,.05)", padding: 2 }}>
+        {ALLOC_DEFS.map(d => (
+          <div key={d.id} style={{
+            width: `${allocations[d.id] || 0}%`, height: "100%", background: d.color,
+            transition: "width .3s", minWidth: (allocations[d.id] || 0) > 0 ? 2 : 0, borderRadius: 99,
+          }} />
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {ALLOC_DEFS.map(d => {
+          const Icon = d.icon;
+          const pctVal = allocations[d.id] || 0;
+          return (
+            <div key={d.id} style={{
+              display: "flex", alignItems: "center", gap: 5,
+              background: d.color + "14", border: `1px solid ${d.color}30`,
+              borderRadius: 12, padding: "8px 10px", flex: "1 1 118px",
+            }}>
+              <Icon size={11} color={d.color} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 10, color: "var(--text-soft)" }}>{d.label}</div>
+                <div style={{ fontFamily: "'Courier New',monospace", fontSize: 12, color: d.color, fontWeight: 700 }}>
+                  {pctVal}% <span style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "inherit" }}>({fmt(income * pctVal / 100)})</span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── Settings Modal ───────────────────────────────────────────────────────────
+function AllocationInsights({ profile, effectiveIncome, transactions, month }) {
+  const expenseTx = transactions.filter(t => t.month === month && t.type === "expense");
+  const spentForBucket = bucketId => (BUCKET_CATEGORY_MAP[bucketId] || []).reduce(
+    (sum, categoryId) => sum + expenseTx.filter(t => t.category === categoryId).reduce((acc, t) => acc + Math.abs(t.amount), 0),
+    0
+  );
+  const totalExpenses = expenseTx.reduce((sum, tx) => sum + Math.abs(tx.amount), 0);
+  const insightDefs = [
+    { id: "living", label: "מחיה", color: "#f97316", actual: spentForBucket("living") },
+    { id: "wants", label: "רצונות", color: "#a855f7", actual: spentForBucket("wants") },
+    { id: "savings", label: "פוטנציאל חיסכון", color: "#22c55e", actual: Math.max(0, effectiveIncome - totalExpenses) },
+  ];
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 8, marginBottom: 20 }}>
+      {insightDefs.map(item => {
+        const target = Math.round(effectiveIncome * ((profile.allocations[item.id] || 0) / 100));
+        const ratio = target ? Math.min(100, Math.round((item.actual / target) * 100)) : 0;
+        const variance = item.actual - target;
+        return (
+          <div key={item.id} style={{ background: "rgba(35, 43, 58, 0.84)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: "14px 15px", boxShadow: "var(--shadow)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+              <span style={{ color: "var(--text-soft)", fontSize: 12, fontWeight: 700 }}>{item.label}</span>
+              <span style={{ color: item.color, fontSize: 11, fontWeight: 700 }}>{profile.allocations[item.id] || 0}% יעד</span>
+            </div>
+            <div style={{ fontFamily: "'Courier New',monospace", fontSize: 18, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{fmt(item.actual)}</div>
+            <div style={{ color: "var(--text-muted)", fontSize: 11, marginBottom: 8 }}>יעד חודשי: {fmt(target)}</div>
+            <div style={{ background: "rgba(255,255,255,0.08)", borderRadius: 99, height: 7, overflow: "hidden" }}>
+              <div style={{ width: `${ratio}%`, height: "100%", background: `linear-gradient(90deg, ${item.color}99, ${item.color})`, borderRadius: 99 }} />
+            </div>
+            <div style={{ color: variance <= 0 ? "var(--success)" : "var(--danger)", fontSize: 11, marginTop: 8 }}>
+              {variance <= 0 ? `בתוך היעד: ${fmt(Math.abs(variance))}` : `מעל היעד: ${fmt(variance)}`}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function SettingsModal({ profile, onUpdate, onClose, onReset }) {
+  const [tab, setTab]           = useState("general"); // general | allocation | budgets
+  const [income, setIncome]     = useState(String(profile.income));
+  const [allocations, setAlloc] = useState({ ...profile.allocations });
+  const [budgets, setBudgets]   = useState({ ...profile.budgets });
+
+  const saveAll = () => {
+    const inc = parseFloat(income) || profile.income;
+    onUpdate(normalizeProfile({
+      ...profile, income: inc, allocations,
+      budgets: Object.fromEntries(CATEGORY_DEFS.map(c => [c.id, parseFloat(budgets[c.id]) || 0])),
+    }));
+    onClose();
+  };
+
+  const inp = {
+    background: "var(--bg-input)", border: "1px solid var(--border)", borderRadius: 10,
+    color: "var(--text)", padding: "9px 11px", fontSize: 13, outline: "none",
+    fontFamily: "inherit", width: "100%", boxSizing: "border-box",
+  };
+
+  return (
+    <div style={{ position:"fixed", inset:0, background:"rgba(10, 14, 22, 0.72)", backdropFilter:"blur(8px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:200, padding:16 }} onClick={onClose}>
+      <div style={{ background:"rgba(29, 35, 48, 0.96)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:22, padding:22, width:"100%", maxWidth:480, display:"flex", flexDirection:"column", gap:16, maxHeight:"92vh", overflowY:"auto", boxShadow:"var(--shadow)" }} onClick={e=>e.stopPropagation()}>
+        {/* Header */}
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+          <span style={{ color:"#e0e0e0", fontSize:15, fontWeight:700 }}>הגדרות</span>
+          <button onClick={onClose} style={{ background:"none", border:"none", color:"#444", cursor:"pointer" }}><X size={17}/></button>
+        </div>
+
+        {/* Tabs */}
+        <div style={{ display:"flex", gap:5, background:"#0f0f0f", borderRadius:10, padding:3 }}>
+          {[["general","כללי"],["allocation","התפלגות"],["budgets","תקציב"]].map(([id,l])=>(
+            <button key={id} onClick={()=>setTab(id)} style={{
+              flex:1, padding:"7px 0", borderRadius:8, fontSize:12, cursor:"pointer",
+              fontFamily:"inherit", transition:"all .15s",
+              background: tab===id ? "#1e1e1e" : "none",
+              color: tab===id ? "#e0e0e0" : "#444",
+              border: tab===id ? "1px solid #2a2a2a" : "1px solid transparent",
+            }}>{l}</button>
+          ))}
+        </div>
+
+        {tab === "general" && (
+          <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+            <div>
+              <label style={{ color:"#444", fontSize:11, display:"block", marginBottom:6 }}>הכנסה חודשית (₪)</label>
+              <input style={{ ...inp, fontFamily:"'Courier New',monospace", fontSize:22, fontWeight:700 }} type="number" value={income} onChange={e=>setIncome(e.target.value)} />
+            </div>
+            <div style={{ background:"#0f0f0f", border:"1px solid #1a1a1a", borderRadius:10, padding:"11px 14px" }}>
+              <div style={{ color:"#333", fontSize:11, marginBottom:6 }}>חסכון + השקעות מחושב</div>
+              <div style={{ fontFamily:"'Courier New',monospace", color:"#a855f7", fontSize:18, fontWeight:700 }}>
+                {(allocations.savings||0)+(allocations.invest||0)}%
+                <span style={{ color:"#333", fontSize:12, marginRight:6 }}>= {fmt((parseFloat(income)||0)*((allocations.savings||0)+(allocations.invest||0))/100)}</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === "allocation" && (
+          <AllocationStep income={parseFloat(income)||0} allocations={allocations} onChange={setAlloc} />
+        )}
+
+        {tab === "budgets" && (
+          <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+            <div style={{ color:"#444", fontSize:11, marginBottom:2 }}>
+              יעד מחייה: <span style={{ color:"#f97316", fontFamily:"'Courier New',monospace" }}>{fmt((parseFloat(income)||0)*(allocations.living||0)/100)}</span>
+            </div>
+            {CATEGORY_DEFS.map(cat=>{
+              const Icon=cat.icon;
+              return(
+                <div key={cat.id} style={{ display:"flex", alignItems:"center", gap:8 }}>
+                  <div style={{ background:cat.color+"18", borderRadius:7, padding:5, flexShrink:0 }}><Icon size={12} color={cat.color}/></div>
+                  <span style={{ color:"#888", fontSize:12, flex:1 }}>{cat.label}</span>
+                  <input type="number" value={budgets[cat.id]} onChange={e=>setBudgets(b=>({...b,[cat.id]:e.target.value}))}
+                    style={{ ...inp, width:95 }} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <button onClick={saveAll} style={{
+          background:"linear-gradient(135deg,#3b82f6,#6366f1)", color:"#fff",
+          border:"none", borderRadius:9, padding:"11px 0", fontSize:13,
+          fontWeight:700, cursor:"pointer", fontFamily:"inherit",
+        }}>שמור שינויים</button>
+
+        <button onClick={onReset} style={{
+          background:"none", color:"#2e2e2e", border:"1px solid #1a1a1a",
+          borderRadius:9, padding:"9px 0", fontSize:12, cursor:"pointer",
+          fontFamily:"inherit", display:"flex", alignItems:"center", justifyContent:"center", gap:6,
+        }}>
+          <LogOut size={12}/>איפוס מלא ומחיקת נתונים
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Add Transaction Modal ────────────────────────────────────────────────────
+function AddModal({ onClose, onAdd }) {
+  const [form, setForm] = useState({
+    name:"", amount:"", type:"expense", category:"dining", method:"credit_card",
+    date: new Date().toISOString().slice(0,10),
+  });
+  const set = (k,v) => setForm(f=>({...f,[k]:v}));
+  const submit = () => {
+    if (!form.name||!form.amount) return;
+    onAdd({
+      id:Date.now(), name:form.name,
+      amount: form.type==="expense"?-Math.abs(parseFloat(form.amount)):Math.abs(parseFloat(form.amount)),
+      type:form.type, category:form.type==="income"?"income":form.category,
+      method:form.method, date:form.date, month:form.date.slice(0,7),
+    });
+    onClose();
+  };
+  const inp={background:"#0f0f0f",border:"1px solid #1e1e1e",borderRadius:9,color:"#e0e0e0",padding:"9px 12px",fontSize:13,width:"100%",outline:"none",fontFamily:"inherit",boxSizing:"border-box"};
+  const lbl={color:"#444",fontSize:11,display:"block",marginBottom:5};
+  return(
+    <div style={{position:"fixed",inset:0,background:"#000d",display:"flex",alignItems:"center",justifyContent:"center",zIndex:200,padding:16}} onClick={onClose}>
+      <div style={{background:"#141414",border:"1px solid #1e1e1e",borderRadius:18,padding:24,width:"100%",maxWidth:400,display:"flex",flexDirection:"column",gap:12}} onClick={e=>e.stopPropagation()}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <span style={{color:"#e0e0e0",fontSize:15,fontWeight:700}}>הוספת תנועה</span>
+          <button onClick={onClose} style={{background:"none",border:"none",color:"#444",cursor:"pointer"}}><X size={17}/></button>
+        </div>
+        <div style={{display:"flex",gap:7}}>
+          {[["expense","הוצאה"],["income","הכנסה"]].map(([v,l])=>(
+            <button key={v} onClick={()=>set("type",v)} style={{
+              flex:1,padding:"9px 0",borderRadius:9,fontSize:13,cursor:"pointer",fontFamily:"inherit",transition:"all .15s",
+              background:form.type===v?(v==="income"?"#22c55e":"#ef4444"):"#1a1a1a",
+              color:form.type===v?"#fff":"#555",
+              border:"1px solid "+(form.type===v?"transparent":"#1e1e1e"),
+            }}>{l}</button>
+          ))}
+        </div>
+        <div><label style={lbl}>שם</label><input style={inp} value={form.name} onChange={e=>set("name",e.target.value)} placeholder="לדוגמה: ארוחת צהריים" autoFocus/></div>
+        <div style={{display:"flex",gap:8}}>
+          <div style={{flex:1}}><label style={lbl}>סכום (₪)</label><input style={inp} type="number" value={form.amount} onChange={e=>set("amount",e.target.value)} placeholder="0"/></div>
+          <div style={{flex:1}}><label style={lbl}>תאריך</label><input style={inp} type="date" value={form.date} onChange={e=>set("date",e.target.value)}/></div>
+        </div>
+        {form.type==="expense"&&<div><label style={lbl}>קטגוריה</label><select style={inp} value={form.category} onChange={e=>set("category",e.target.value)}>{CATEGORY_DEFS.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></div>}
+        <div><label style={lbl}>אמצעי תשלום</label><select style={inp} value={form.method} onChange={e=>set("method",e.target.value)}>{PAY_METHODS.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select></div>
+        <button onClick={submit} style={{background:"linear-gradient(135deg,#3b82f6,#6366f1)",color:"#fff",border:"none",borderRadius:9,padding:"12px 0",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>הוסף ✓</button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Micro UI ─────────────────────────────────────────────────────────────────
+function Pill({ children, active, onClick }) {
+  return(
+    <button onClick={onClick} style={{
+      background:active?"linear-gradient(135deg,var(--accent),var(--accent-strong))":"rgba(35, 43, 58, 0.78)",color:active?"#fff":"var(--text-soft)",
+      border:`1px solid ${active?"transparent":"rgba(255,255,255,0.08)"}`,borderRadius:10,padding:"6px 12px",
+      fontSize:12,cursor:"pointer",transition:"all .18s",fontFamily:"inherit",
+    }}>{children}</button>
+  );
+}
+function SummaryCard({label,value,sub,icon:Icon,color,trend}){
+  return(
+    <div style={{background:"rgba(35, 43, 58, 0.84)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:18,padding:"16px 17px",flex:"1 1 145px",minWidth:0,boxShadow:"var(--shadow)"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:9}}>
+        <span style={{color:"var(--text-muted)",fontSize:11}}>{label}</span>
+        <div style={{background:color+"14",borderRadius:7,padding:5}}><Icon size={13} color={color}/></div>
+      </div>
+      <div style={{fontFamily:"'Courier New',monospace",fontSize:20,fontWeight:700,color:"var(--text)",letterSpacing:"-.5px",marginBottom:5}}>{value}</div>
+      <div style={{display:"flex",alignItems:"center",gap:4}}>
+        {trend==="up"&&<ArrowUpRight size={11} color="#22c55e"/>}
+        {trend==="down"&&<ArrowDownRight size={11} color="#ef4444"/>}
+        <span style={{fontSize:11,color:"var(--text-muted)"}}>{sub}</span>
+      </div>
+    </div>
+  );
+}
+function BudgetCard({cat,spent}){
+  const p=budgetPct(spent,cat.budget);
+  const remaining=cat.budget-spent;
+  const Icon=cat.icon;
+  return(
+    <div style={{background:"rgba(35, 43, 58, 0.84)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:16,padding:"14px 15px",boxShadow:"var(--shadow)"}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:9}}>
+        <div style={{background:cat.color+"14",borderRadius:7,padding:5}}><Icon size={13} color={cat.color}/></div>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{color:"var(--text)",fontSize:13,fontWeight:600}}>{cat.label}</div>
+          <div style={{color:"var(--text-muted)",fontSize:11}}>{fmt(spent)} / {fmt(cat.budget)}</div>
+        </div>
+        <span style={{fontFamily:"'Courier New',monospace",fontSize:11,color:p>=100?"#ef4444":"var(--text-soft)"}}>{p}%</span>
+      </div>
+      <div style={{background:"rgba(255,255,255,0.08)",borderRadius:99,height:6,overflow:"hidden"}}>
+        <div style={{width:`${p}%`,height:"100%",background:`linear-gradient(90deg,${barColor(p)}80,${barColor(p)})`,borderRadius:99,transition:"width .4s ease"}}/>
+      </div>
+      <div style={{fontSize:11,color:remaining>=0?"#22c55e":"#ef4444",marginTop:6}}>
+        {remaining>=0?`נותר ${fmt(remaining)}`:`חריגה ${fmt(Math.abs(remaining))}`}
+      </div>
+    </div>
+  );
+}
+function TxRow({tx,onDelete}){
+  const cat=CATEGORY_DEFS.find(c=>c.id===tx.category);
+  const pm=PAY_METHODS.find(m=>m.id===tx.method);
+  const Icon=cat?.icon||DollarSign;
+  const PMIcon=pm?.icon||Wallet;
+  const isInc=tx.type==="income";
+  return(
+    <div style={{display:"flex",alignItems:"center",gap:11,padding:"12px 0",borderBottom:"1px solid rgba(255,255,255,0.06)"}}>
+      <div style={{background:isInc?"#22c55e14":"#ef444414",borderRadius:7,padding:6,flexShrink:0}}>
+        <Icon size={13} color={isInc?"#22c55e":cat?.color||"#888"}/>
+      </div>
+      <div style={{flex:1,minWidth:0}}>
+        <div style={{color:"var(--text)",fontSize:13,fontWeight:500,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{tx.name}</div>
+        <div style={{color:"var(--text-muted)",fontSize:11,display:"flex",gap:5,alignItems:"center",marginTop:2}}>
+          <PMIcon size={10} color="var(--text-muted)"/><span>{pm?.label}</span><span style={{color:"rgba(255,255,255,0.18)"}}>·</span><span>{tx.date}</span>
+        </div>
+      </div>
+      <div style={{fontFamily:"'Courier New',monospace",fontSize:13,fontWeight:700,color:isInc?"#22c55e":"#d8d8d8",flexShrink:0}}>
+        {isInc?`+${fmt(tx.amount)}`:`−${fmt(Math.abs(tx.amount))}`}
+      </div>
+      <button onClick={()=>onDelete(tx.id)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--text-muted)",padding:3,borderRadius:5,flexShrink:0}}
+        onMouseEnter={e=>e.currentTarget.style.color="#ef4444"} onMouseLeave={e=>e.currentTarget.style.color="var(--text-muted)"}>
+        <Trash2 size={12}/>
+      </button>
+    </div>
+  );
+}
+function AnnualView({transactions,income}){
+  const months=[...new Set(transactions.map(t=>t.month))].sort().reverse();
+  if(!months.length) return<div style={{color:"#282828",textAlign:"center",padding:48,fontSize:13}}>אין נתונים עדיין — הוסף תנועות ראשונות</div>;
+  return(
+    <div style={{display:"flex",flexDirection:"column",gap:10}}>
+      {months.map(m=>{
+        const txs=transactions.filter(t=>t.month===m);
+        const inc=txs.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0)||income;
+        const exp=txs.filter(t=>t.type==="expense").reduce((s,t)=>s+Math.abs(t.amount),0);
+        const net=inc-exp;
+        const lbl=new Date(m+"-01").toLocaleDateString("he-IL",{month:"long",year:"numeric"});
+        return(
+          <div key={m} style={{background:"#141414",border:"1px solid #1e1e1e",borderRadius:13,padding:"15px 18px"}}>
+            <div style={{color:"#555",fontSize:12,fontWeight:600,marginBottom:11}}>{lbl}</div>
+            {[{label:"הכנסות",val:inc,color:"#22c55e"},{label:"הוצאות",val:exp,color:"#ef4444"}].map(r=>(
+              <div key={r.label} style={{display:"flex",alignItems:"center",gap:9,marginBottom:7}}>
+                <span style={{color:"#2e2e2e",fontSize:11,width:50,flexShrink:0}}>{r.label}</span>
+                <div style={{flex:1,background:"#1a1a1a",borderRadius:99,height:6,overflow:"hidden"}}>
+                  <div style={{width:`${Math.min(100,(r.val/(income*1.2))*100)}%`,height:"100%",background:r.color,borderRadius:99,transition:"width .4s"}}/>
+                </div>
+                <span style={{fontFamily:"'Courier New',monospace",color:"#666",fontSize:11,flexShrink:0}}>{fmt(r.val)}</span>
+              </div>
+            ))}
+            <div style={{display:"flex",justifyContent:"flex-end",marginTop:4}}>
+              <span style={{fontFamily:"'Courier New',monospace",fontSize:12,color:net>=0?"#22c55e":"#ef4444"}}>{net>=0?"+":""}{fmt(net)} נטו</span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+function CategoryBreakdown({transactions,month}){
+  const txs=transactions.filter(t=>t.month===month&&t.type==="expense");
+  const total=txs.reduce((s,t)=>s+Math.abs(t.amount),0);
+  const data=CATEGORY_DEFS.map(cat=>({...cat,spent:txs.filter(t=>t.category===cat.id).reduce((s,t)=>s+Math.abs(t.amount),0)})).sort((a,b)=>b.spent-a.spent);
+  if(!total) return<div style={{color:"#282828",textAlign:"center",padding:48,fontSize:13}}>אין הוצאות לחודש זה עדיין</div>;
+  return(
+    <div style={{display:"flex",flexDirection:"column",gap:8}}>
+      {data.map(cat=>{
+        const portion=(cat.spent/total)*100;
+        const Icon=cat.icon;
+        return(
+          <div key={cat.id} style={{display:"flex",alignItems:"center",gap:10,background:"#141414",border:"1px solid #1e1e1e",borderRadius:11,padding:"12px 14px"}}>
+            <div style={{background:cat.color+"14",borderRadius:7,padding:6}}><Icon size={13} color={cat.color}/></div>
+            <div style={{flex:1}}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
+                <span style={{color:"#bbb",fontSize:13}}>{cat.label}</span>
+                <span style={{fontFamily:"'Courier New',monospace",color:"#555",fontSize:11}}>{fmt(cat.spent)} ({Math.round(portion)}%)</span>
+              </div>
+              <div style={{background:"#1a1a1a",borderRadius:99,height:5}}>
+                <div style={{width:`${portion}%`,height:"100%",background:cat.color,borderRadius:99,transition:"width .4s"}}/>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
+function Dashboard({ profile, onUpdateProfile, onReset }) {
+  const [transactions, setTransactions] = useState([]);
+  const [loaded, setLoaded]             = useState(false);
+  const [view, setView]                 = useState("monthly");
+  const [filterMonth, setFilterMonth]   = useState(THIS_MONTH);
+  const [filterMethod, setFilterMethod] = useState("all");
+  const [txSearch, setTxSearch]         = useState("");
+  const [showAdd, setShowAdd]           = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showAlloc, setShowAlloc]       = useState(false);
+
+  useEffect(() => { hydrate(TX_KEY).then(d=>{ if(d) setTransactions(d); setLoaded(true); }); }, []);
+  useEffect(() => { if(loaded) persist(TX_KEY, transactions); }, [transactions, loaded]);
+
+  const addTx    = tx => setTransactions(p=>[tx,...p]);
+  const deleteTx = id => setTransactions(p=>p.filter(t=>t.id!==id));
+
+  const categories = useMemo(()=>CATEGORY_DEFS.map(c=>({...c,budget:profile.budgets[c.id]||0})),[profile.budgets]);
+  const monthTx    = useMemo(()=>transactions.filter(t=>t.month===filterMonth),[transactions,filterMonth]);
+  const filteredTx = useMemo(()=>
+    monthTx
+      .filter(t=>filterMethod==="all"||t.method===filterMethod)
+      .filter(t=>!txSearch||t.name.toLowerCase().includes(txSearch.toLowerCase())),
+    [monthTx,filterMethod,txSearch]
+  );
+
+  const totalIncome   = monthTx.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
+  const effectiveInc  = totalIncome||profile.income;
+  const totalExpenses = monthTx.filter(t=>t.type==="expense").reduce((s,t)=>s+Math.abs(t.amount),0);
+  const savingsGoal   = Math.round(effectiveInc*profile.savingsPct/100);
+  const net           = effectiveInc-totalExpenses;
+  const spentByCat    = id => monthTx.filter(t=>t.category===id).reduce((s,t)=>s+Math.abs(t.amount),0);
+  const availMonths   = [...new Set([THIS_MONTH,...transactions.map(t=>t.month)])].sort().reverse();
+
+  return(
+    <div dir="rtl" style={{minHeight:"100vh",background:"transparent",fontFamily:"'Assistant','Heebo',sans-serif",color:"var(--text)",paddingBottom:88}}>
+      {/* Header */}
+      <div style={{background:"rgba(22, 26, 35, 0.78)",borderBottom:"1px solid rgba(255,255,255,0.07)",backdropFilter:"blur(10px)",padding:"12px 18px",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:0,zIndex:50}}>
+        <div style={{display:"flex",alignItems:"center",gap:9}}>
+          <div style={{background:"linear-gradient(135deg,#3b82f6,#6366f1)",borderRadius:9,padding:"5px 7px",display:"flex"}}><Wallet size={15} color="#fff"/></div>
+          <div>
+            <div style={{fontSize:14,fontWeight:800,color:"var(--text)",lineHeight:1.1}}>FinanceOS</div>
+            <div style={{fontSize:10,color:"var(--text-muted)"}}>{greet(profile.name)}</div>
+          </div>
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:6}}>
+          <div style={{display:"flex",gap:4}}>
+            {availMonths.slice(0,3).map(m=>(
+              <Pill key={m} active={filterMonth===m} onClick={()=>setFilterMonth(m)}>
+                {new Date(m+"-01").toLocaleDateString("he-IL",{month:"short",year:"2-digit"})}
+              </Pill>
+            ))}
+          </div>
+          <button onClick={()=>setShowSettings(true)} style={{background:"rgba(35, 43, 58, 0.78)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:10,color:"var(--text-soft)",padding:"6px 7px",cursor:"pointer",display:"flex"}}><Settings size={14}/></button>
+        </div>
+      </div>
+
+      <div style={{maxWidth:860,margin:"0 auto",padding:"0 14px"}}>
+        {/* Welcome */}
+        <div style={{padding:"15px 0 3px",display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+          <div>
+            <div style={{fontSize:17,fontWeight:800,color:"var(--text)"}}>{greet(profile.name)}</div>
+            <div style={{fontSize:11,color:"var(--text-muted)",marginTop:2}}>
+              {new Date(filterMonth+"-01").toLocaleDateString("he-IL",{month:"long",year:"numeric"})}
+            </div>
+          </div>
+          <div style={{textAlign:"left"}}>
+            <div style={{fontSize:10,color:"var(--text-muted)"}}>הכנסה בסיס</div>
+            <div style={{fontFamily:"'Courier New',monospace",fontSize:15,fontWeight:700,color:"var(--accent)"}}>{fmt(profile.income)}</div>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div style={{display:"flex",gap:6,padding:"10px 0 3px",borderBottom:"1px solid rgba(255,255,255,0.07)",marginBottom:16}}>
+          {[["monthly","סיכום חודשי",Calendar],["annual","מבט שנתי",BarChart3],["breakdown","קטגוריות",LayoutGrid]].map(([id,label,Icon])=>(
+            <button key={id} onClick={()=>setView(id)} style={{
+              display:"flex",alignItems:"center",gap:5,padding:"6px 11px",borderRadius:7,fontSize:12,
+              cursor:"pointer",fontFamily:"inherit",transition:"all .15s",
+              background:view===id?"rgba(35, 43, 58, 0.92)":"none",
+              color:view===id?"var(--text)":"var(--text-muted)",
+              border:view===id?"1px solid rgba(255,255,255,0.08)":"1px solid transparent",
+            }}><Icon size={12}/>{label}</button>
+          ))}
+        </div>
+
+        {view==="annual"    && <AnnualView transactions={transactions} income={profile.income}/>}
+        {view==="breakdown" && <CategoryBreakdown transactions={transactions} month={filterMonth}/>}
+
+        {view==="monthly" && (
+          <>
+            {/* Allocation widget — collapsible */}
+            <div style={{marginBottom:18}}>
+              <button onClick={()=>setShowAlloc(v=>!v)} style={{
+                display:"flex",alignItems:"center",gap:6,background:"none",border:"none",
+                color:"var(--text-muted)",fontSize:10,cursor:"pointer",fontFamily:"inherit",
+                letterSpacing:".12em",textTransform:"uppercase",padding:"0 0 8px",
+              }}>
+                <BarChart3 size={11}/>
+                התפלגות הכנסה
+                <span style={{fontSize:14,lineHeight:1,marginTop:1}}>{showAlloc?"▲":"▼"}</span>
+              </button>
+              {showAlloc && <AllocationWidget allocations={profile.allocations} income={profile.income}/>}
+            </div>
+
+            {/* Summary cards */}
+            <div style={{display:"flex",gap:7,flexWrap:"wrap",marginBottom:20}}>
+              <SummaryCard label="הכנסות"    value={fmt(effectiveInc)}   sub="החודש"                       icon={TrendingUp}   color="#22c55e" trend="up"/>
+              <SummaryCard label="הוצאות"    value={fmt(totalExpenses)}  sub="החודש"                       icon={TrendingDown} color="#ef4444" trend="down"/>
+              <SummaryCard label="יעד חסכון" value={fmt(savingsGoal)}    sub={`${profile.savingsPct}% מהכנסה`} icon={PiggyBank}   color="#a855f7"/>
+              <SummaryCard label="נותר"       value={fmt(net)}            sub={net>=0?"מאזן חיובי ✓":"חריגה"}  icon={Wallet} color={net>=0?"#3b82f6":"#ef4444"} trend={net>=0?"up":"down"}/>
+            </div>
+
+            <AllocationInsights profile={profile} effectiveIncome={effectiveInc} transactions={transactions} month={filterMonth} />
+
+            {/* Budget grid */}
+            <div style={{marginBottom:24}}>
+              <div style={{color:"var(--text-muted)",fontSize:10,letterSpacing:".12em",textTransform:"uppercase",marginBottom:10}}>תקציב לפי קטגוריה</div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(205px,1fr))",gap:7}}>
+                {categories.map(cat=><BudgetCard key={cat.id} cat={cat} spent={spentByCat(cat.id)}/>)}
+              </div>
+            </div>
+
+            {/* Transactions */}
+            <div>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,flexWrap:"wrap",gap:6}}>
+                <div style={{color:"var(--text-muted)",fontSize:10,letterSpacing:".12em",textTransform:"uppercase"}}>תנועות</div>
+                <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+                  <Pill active={filterMethod==="all"} onClick={()=>setFilterMethod("all")}>הכל</Pill>
+                  {PAY_METHODS.map(m=><Pill key={m.id} active={filterMethod===m.id} onClick={()=>setFilterMethod(m.id)}>{m.label}</Pill>)}
+                </div>
+              </div>
+              <input value={txSearch} onChange={e=>setTxSearch(e.target.value)} placeholder="חיפוש תנועה..." style={{
+                background:"rgba(32, 40, 55, 0.92)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:12,color:"var(--text)",
+                padding:"8px 12px",fontSize:12,width:"100%",outline:"none",fontFamily:"inherit",marginBottom:9,boxSizing:"border-box",
+              }}/>
+              <div style={{background:"rgba(29, 35, 48, 0.88)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:14,padding:"0 13px",boxShadow:"var(--shadow)"}}>
+                {filteredTx.length===0
+                  ? <div style={{color:"var(--text-muted)",fontSize:13,textAlign:"center",padding:"28px 0"}}>
+                      {transactions.length===0?`היי ${profile.name}, לחץ ＋ להוסיף תנועה ראשונה 👇`:"אין תנועות תואמות"}
+                    </div>
+                  : filteredTx.map(tx=><TxRow key={tx.id} tx={tx} onDelete={deleteTx}/>)
+                }
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* FAB */}
+      <button onClick={()=>setShowAdd(true)} style={{
+        position:"fixed",bottom:24,left:"50%",transform:"translateX(-50%)",
+        background:"linear-gradient(135deg,#3b82f6,#6366f1)",
+        border:"none",borderRadius:99,padding:"11px 24px",
+        color:"#fff",fontSize:13,fontWeight:700,cursor:"pointer",
+        display:"flex",alignItems:"center",gap:7,
+        boxShadow:"0 6px 30px #3b82f640",fontFamily:"inherit",
+        transition:"transform .15s",zIndex:50,
+      }}
+        onMouseEnter={e=>e.currentTarget.style.transform="translateX(-50%) scale(1.05)"}
+        onMouseLeave={e=>e.currentTarget.style.transform="translateX(-50%) scale(1)"}
+      ><Plus size={15}/>תנועה חדשה</button>
+
+      {showAdd      && <AddModal onClose={()=>setShowAdd(false)} onAdd={addTx}/>}
+      {showSettings && <SettingsModal profile={profile} onUpdate={onUpdateProfile} onClose={()=>setShowSettings(false)} onReset={onReset}/>}
+
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap');
+        * { box-sizing: border-box; }
+        input[type=date]::-webkit-calendar-picker-indicator { filter: invert(0.2); }
+        input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+        input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; width: 100%; }
+        input[type=range]::-webkit-slider-runnable-track { height: 4px; background: #1e1e1e; border-radius: 99px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: currentColor; margin-top: -5px; cursor: pointer; box-shadow: 0 0 0 3px #0f0f0f; }
+        select option { background: #141414; }
+        ::-webkit-scrollbar { width: 3px; background: #0f0f0f; }
+        ::-webkit-scrollbar-thumb { background: #1a1a1a; border-radius: 99px; }
+      `}</style>
+    </div>
+  );
+}
+
+// ─── Root ─────────────────────────────────────────────────────────────────────
+function App() {
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => { hydrate(PROFILE_KEY).then(p=>{ setProfile(normalizeProfile(p)); setLoading(false); }); }, []);
+
+  const handleDone   = async p => { const next = normalizeProfile(p); await persist(PROFILE_KEY, next); setProfile(next); };
+  const handleUpdate = async p => { const next = normalizeProfile(p); await persist(PROFILE_KEY, next); setProfile(next); };
+  const handleReset  = async () => { await erase(PROFILE_KEY); await erase(TX_KEY); setProfile(null); };
+
+  if (loading) return(
+    <div style={{minHeight:"100vh",background:"transparent",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"Assistant,sans-serif"}}>
+      <div style={{textAlign:"center"}}>
+        <div style={{width:28,height:28,border:"2.5px solid rgba(255,255,255,0.1)",borderTopColor:"var(--accent)",borderRadius:"50%",animation:"spin .7s linear infinite",margin:"0 auto 10px"}}/>
+        <div style={{color:"var(--text-muted)",fontSize:12}}>טוען...</div>
+      </div>
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+    </div>
+  );
+
+  if (!profile) return <Onboarding onDone={handleDone}/>;
+  return <Dashboard profile={profile} onUpdateProfile={handleUpdate} onReset={handleReset}/>;
+}
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+
+  </script>
+</body>
+</html>
